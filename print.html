@@ -39,7 +39,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-ce7dd6fd.js";
+            window.path_to_searchindex_js = "searchindex-b5ce3890.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-089a1913.js"></script>
@@ -427,9 +427,111 @@ complete_sail_model_drop(model);
 <h1 id="functional-mockup-unit"><a class="header" href="#functional-mockup-unit">Functional Mockup Unit</a></h1>
 <p>The lifting line functionality in Stormbird is available as a <em>Functional Mockup Unit</em>, which means that the functionality can be executed through the <a href="https://fmi-standard.org/">Functional Mockup Interface standard</a>. The actual interface is generated using the <a href="https://github.com/jarlekramer/fmu_from_struct">fmu_from_struct</a> library, which is made by the same developer as Stormbird.</p>
 <h2 id="how-to-execute-simulations-using-the-fmu-version"><a class="header" href="#how-to-execute-simulations-using-the-fmu-version">How to execute simulations using the FMU-version</a></h2>
-<p>The FMU-version is currently made to support version 2 of the FMI-standard. This choice is made because the developers of Stormbird primarily use the <a href="https://opensimulationplatform.com/">Open Simulation Platform</a> for executing simulations, which currently only supports version 2. An FMU that supports version 3 of the FMI-standard is relatively straightforward to make, but will probably not be prioritized before the Open Simulation Platform is updated to the latest version.</p>
+<p>The FMU can be built for either version 2 or version 3 of the FMI-standard, which is chosen when the FMU is built (see <a href="#building-the-fmu">below</a>). Version 2 is the default. This choice is made because the developers of Stormbird primarily use the <a href="https://opensimulationplatform.com/">Open Simulation Platform</a> for executing simulations, which currently only supports version 2. Version 2 is therefore also the most tested version. The variables and the behavior of the FMU are the same for both versions.</p>
 <p>A simulation can be executed with any simulation platform that supports the FMI-standard. One example is the <a href="https://open-simulation-platform.github.io/cosim">command line interface</a> from the Open Simulation Platform, or some Python interface to FMUs such as <a href="https://github.com/CATIA-Systems/FMPy">FMPy</a> or <a href="https://jmodelica.org/pyfmi/">PyFMI</a>.</p>
-<p>To actually set up a simulation, it is necessary to pass in several parameter- and input variables to the FMU unit. For a full overview of the available variables, see the <a href="https://github.com/NTNU-IMT/stormbird/tree/main/interfaces/fmus/stormbird_lifting_line">FMU source code</a>. To see how it can be used in practice, see the <a href="https://github.com/NTNU-IMT/stormbird/tree/main/interfaces/fmus/examples">FMU example folder</a>.</p>
+<p>To actually set up a simulation, it is necessary to pass in several parameter- and input variables to the FMU unit. The most important ones are described below. For a full overview of the available variables, see the <a href="https://github.com/NTNU-IMT/stormbird/tree/main/interfaces/fmus/stormbird_lifting_line">FMU source code</a>. To see how it can be used in practice, see the <a href="https://github.com/NTNU-IMT/stormbird/tree/main/interfaces/fmus/examples">FMU example folder</a>.</p>
+<h2 id="building-the-fmu"><a class="header" href="#building-the-fmu">Building the FMU</a></h2>
+<p>The FMU is not distributed as a ready-made file, and must be built from the source code. This requires a <a href="https://www.rust-lang.org/tools/install">Rust installation</a>. The FMU is built and packaged with the <code>cargo fmu-from-struct</code> subcommand from the fmu_from_struct library:</p>
+<pre><code>cargo install cargo-fmu-from-struct
+cd interfaces/fmus/stormbird_lifting_line
+cargo fmu-from-struct --release
+</code></pre>
+<p>This gives the file <code>target/fmu/release/StormbirdLiftingLine.fmu</code>, which supports version 2 of the FMI-standard. To build an FMU for version 3 instead, select the <code>fmi3</code> feature, and turn off the default <code>fmi2</code> feature:</p>
+<pre><code>cargo fmu-from-struct --release --no-default-features --features fmi3
+</code></pre>
+<p>See the <a href="https://github.com/NTNU-IMT/stormbird/tree/main/interfaces/fmus/stormbird_lifting_line">README of the FMU</a> for more options.</p>
+<h2 id="setting-up-the-model"><a class="header" href="#setting-up-the-model">Setting up the model</a></h2>
+<p>The sails are modeled with a <a href="#complete-sail-model">complete sail model</a>, which combines a dynamic lifting line simulation with a wind environment and an optional controller. The FMU has two parameters:</p>
+<ul>
+<li><code>parameters_path</code>: the path to a JSON file with the parameters for the model. If it is empty, the file <code>parameters.json</code> in the resources folder of the FMU is used.</li>
+<li><code>time_model_scale</code>: if larger than zero, the time and time step are scaled from model scale to full scale with the square root of this value. This is a deliberate workaround for hybrid experiments. All FMUs in a system share the same real time, so it is not possible to give a scaled time to a single FMU. <strong>Only the time is scaled</strong>. All other inputs, such as the translation, the motion velocities and the wind velocity, are used as they are, and the forces and moments are given as they are. The normal way to use the FMU in hybrid experiments is to do all other scaling between model scale and full scale outside the FMU, e.g., in dedicated logic between the experiment and the simulation. Note that the velocities that are computed from the translation and rotation with finite differences use the scaled time step, so the translation must be given in full scale.</li>
+</ul>
+<p>The parameters file contains the complete sail model, under the key <code>sail_model</code>, together with a few settings that are specific to the FMU:</p>
+<pre><code class="language-json">{
+    "sail_model": {
+        "lifting_line_simulation": { ... },
+        "wind_environment": { ... },
+        "controller": { ... }
+    },
+    "angles_in_degrees": false,
+    "use_motion_velocity": false,
+    "motion_velocity_in_body_fixed_frame": false,
+    "use_motion_velocity_linear_as_freestream": false,
+    "input_moving_average_window_size": 0,
+    "number_of_iterations_before_building_model": 0,
+    "steady_state": false,
+    "steady_state_optimize_loading": false
+}
+</code></pre>
+<p>Only the <code>sail_model</code>, and the <code>lifting_line_simulation</code> within it, are required. The lifting line simulation can use either quasi-steady or dynamic simulation settings in the default time-domain mode, while the steady state mode requires quasi-steady settings (see <a href="#time-domain-and-steady-state-mode">below</a>).</p>
+<p>The parameters file can be generated in Python with the <code>LiftingLineFmuParameters</code> class in <a href="#general-about-input-and-output">stormbird_setup</a>, which has all the settings in the file as fields, with the same default values as the FMU. The sail model is a <code>CompleteSailModelBuilder</code>. The class checks the same consistency of the settings as the FMU, so inconsistent settings give an error already in Python:</p>
+<pre><code class="language-python">from stormbird_setup.fmu import LiftingLineFmuParameters
+from stormbird_setup.lifting_line import CompleteSailModelBuilder
+
+parameters = LiftingLineFmuParameters(
+    sail_model = CompleteSailModelBuilder(
+        lifting_line_simulation = simulation_builder, # A lifting line SimulationBuilder
+    ),
+    angles_in_degrees = True,
+)
+
+parameters.to_json_file("parameters.json")
+</code></pre>
+<p>The settings that are specific to the FMU are:</p>
+<ul>
+<li><code>angles_in_degrees</code>: whether the angles in the inputs and outputs are given in degrees, rather than radians.</li>
+<li><code>use_motion_velocity</code>: whether the motion velocity inputs should override the velocities that are computed from the translation and rotation inputs with finite differences.</li>
+<li><code>motion_velocity_in_body_fixed_frame</code>: whether the motion velocity inputs, both linear and angular, are given in the body-fixed coordinate system, e.g., (u, v, w) and (p, q, r) from a ship simulator, rather than the global one.</li>
+<li><code>use_motion_velocity_linear_as_freestream</code>: whether the linear motion velocity should be included in the apparent wind, rather than as motion of the sails. This should only be used if the translation input is always zero.</li>
+<li><code>input_moving_average_window_size</code>: if larger than zero, the motion inputs are filtered with a moving average over this number of time steps.</li>
+<li><code>number_of_iterations_before_building_model</code>: if larger than zero, the sails are not simulated before this number of time steps are completed. This is useful if the inputs are not properly set in the first time steps.</li>
+<li><code>steady_state</code>: whether each time step should be an independent steady state simulation, rather than a step in a time-domain simulation. See below.</li>
+<li><code>steady_state_optimize_loading</code>: whether the steady state simulations should search for the controller loading that gives the highest effective power. Only allowed together with <code>steady_state</code>.</li>
+</ul>
+<h3 id="time-domain-and-steady-state-mode"><a class="header" href="#time-domain-and-steady-state-mode">Time-domain and steady state mode</a></h3>
+<p>By default, the FMU runs a time-domain simulation, where each call to <code>do_step</code> is a time step in the lifting line simulation, with the time and time step from the importer. This works with both quasi-steady and dynamic settings for the lifting line simulation. That is, the sails can be modeled with a quasi-steady wake in a time-domain simulation, e.g., to save computational time, while the time, gusts and the controller still behave as in the time domain. The controller, if any, is updated once per time step, using all its settings, such as input filters and rate limits, so it may need several time steps to reach the set points.</p>
+<p>With <code>steady_state</code> set to true, each call to <code>do_step</code> is instead an independent steady state simulation, using the <a href="#steady-state-simulations">steady state methods</a> of the complete sail model. This is intended for cases where the ship is modeled in steady conditions, e.g., when a ship simulator searches for the steady speed of the ship. In this mode:</p>
+<ul>
+<li>The lifting line simulation must use quasi-steady settings. Dynamic settings give error code 3.</li>
+<li>The sails are placed at the input translation and rotation, without any motion velocity.</li>
+<li>The ship velocity is the linear motion velocity input, in the global or body fixed coordinate system, depending on <code>motion_velocity_in_body_fixed_frame</code>.</li>
+<li>With a controller, the model iterates between simulations and controller updates until the controller output has converged, with the <code>controller_loading</code> input as the loading. Settings that are only meaningful in the time domain, such as input filters and rate limits, are not used. Without a controller, the local wing angles and internal states from the inputs are used.</li>
+<li>With <code>steady_state_optimize_loading</code>, the loading that gives the highest effective power is searched for, up to the <code>controller_loading</code> input.</li>
+</ul>
+<p>The result of each time step is then independent of the time, the time step and the earlier time steps.</p>
+<h2 id="inputs-and-outputs"><a class="header" href="#inputs-and-outputs">Inputs and outputs</a></h2>
+<p>The inputs to the FMU are, in short:</p>
+<ul>
+<li>The wind velocity, <code>wind_velocity</code>, and the direction the wind is coming from, <code>wind_direction_coming_from</code>, which are used to create the wind condition in each time step. The variation of the wind velocity with height follows a power model, where the wind velocity is the velocity at the default reference height of 10 meters.</li>
+<li>The translation and rotation of the sails, and, optionally, the velocity of the motion. The rotation inputs are the angles around the x, y and z axes, applied in the order given by the <code>rotation_type</code> of the line force model (see <a href="#move-and-modify-a-line-model">moving line models</a>). The velocities are computed from the change in translation and rotation with finite differences, where the angular velocity is computed from the change in the rotation matrix. It is therefore the angular velocity vector, which is correct also when several angles are different from zero, e.g., for a roll motion with a heading. In the first time step, there is no previous position, so the velocities are zero. The motion is tracked in every time step, also while waiting for <code>number_of_iterations_before_building_model</code>. The angular motion velocity inputs, if used, must also be the angular velocity vector, and not the time derivative of the rotation angles.</li>
+<li>The local wing angles and the internal states of each sail. Without a controller, these are used in every time step. With a controller, they are only used as initial values, and the sails are controlled by the controller after the first time step. The <code>controller_loading</code> input sets the loading of the controller.</li>
+</ul>
+<p>The outputs are the total forces and moments, the forces and moments on each sail, the power consumed by the sails, in total, <code>input_power</code>, and for each sail, <code>input_power_sail_1</code> to <code>input_power_sail_10</code>, the angle of attack, velocity and apparent wind direction measured on each sail, and an error code (see below). The consumed power is computed with the <a href="#input-power">input power model</a> of each wing, e.g., for the motors of rotor sails or the fans of suction sails, and is zero for sails that do not need power. The FMU supports up to 10 sails, which is the number of inputs and outputs for each sail.</p>
+<p>The sails are simulated in each time step where the velocity they feel, i.e., the wind minus the motion of the sails, is not zero. A moving ship in calm wind therefore gives forces.</p>
+<h2 id="error-handling"><a class="header" href="#error-handling">Error handling</a></h2>
+<p>A typical use case for the FMU is that it is set up with small errors in the input. Some of the software that runs FMUs does not handle failing FMUs well, so the Stormbird FMU is designed to not crash, or return an error status, due to errors in the input or in the simulation. Instead, errors are reported with the <code>error_code</code> output, which is zero when everything is OK. The error message is printed to the standard error output.</p>
+<p>After an error, the sails are not simulated anymore, and all the other outputs are zero, until the FMU is restarted. An error is an indication that something is wrong with the setup, which should be looked into before the simulation is run again.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Code</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>No error</td></tr>
+<tr><td>1</td><td>IO error, e.g., the parameters file could not be found</td></tr>
+<tr><td>2</td><td>JSON error, e.g., a syntax error or an unknown field in the parameters file</td></tr>
+<tr><td>3</td><td>Invalid input, e.g., an inconsistent setup of the sail model</td></tr>
+<tr><td>4</td><td>Other error from Stormbird</td></tr>
+<tr><td>10</td><td>Unexpected error (panic) while setting up the model</td></tr>
+<tr><td>11</td><td>Unexpected error (panic) while simulating a time step</td></tr>
+<tr><td>12</td><td>The simulation gave forces, moments or input power that are not finite</td></tr>
+<tr><td>13</td><td>The sail model has more than 10 sails</td></tr>
+<tr><td>14</td><td>A time step was simulated before the model was set up</td></tr>
+<tr><td>15</td><td>The input gave a freestream velocity that is not finite, e.g., a NaN input</td></tr>
+</tbody>
+</table>
+</div>
+<p>Codes 10 and 11 indicate a bug in Stormbird or in the FMU, and should be reported.</p>
 <h2 id="what-can-the-fmu-version-do"><a class="header" href="#what-can-the-fmu-version-do">What can the FMU-version do?</a></h2>
 <p>The FMI-interface inherently comes with more limitations than a conventional API, such as the Python interface. For instance, there are limitations on what type of variables that can be passed to and from different FMUs, and there is a specific order to how functions are executed. Although there are many ways to work around these limitations, the FMU-version of Stormbird is, for simplicity’s sake, designed to only cover the most typical use cases for running dynamic lifting line simulations. That is, <strong>it is not intended to be a direct alternative to the Python interface</strong>, but rather a specialized way to use <em>some</em> of the functionality.</p>
 <p>To be more specific, there are essentially two primary use cases for the Stormbird FMU:</p>
@@ -517,9 +619,9 @@ complete_sail_model_drop(model);
 <span class="boring">}</span></code></pre>
 <p>The only required input is the vector containing <code>WingBuilder</code> structures and the <code>nr_sections</code> <sup class="footnote-reference" id="fr-nr_sections_note-1"><a href="#footnote-nr_sections_note">1</a></sup>. The nr sections should be tested for each project, and will affect both the accuracy and the computational speed. Typical values range between 10-50. The <code>density</code> is set to the <a href="https://en.wikipedia.org/wiki/Density_of_air">standard air density for 15 degrees Celsius</a> by default (which = 1.225 kg / m^3).</p>
 <p>The <code>circulation_correction</code> is an enum, where the default variant is <code>None</code>, and therefore not used by default. There will be more on the circulation corrections option <a href="#circulation-strength">later</a>. This is only used in special circumstances, for instance when a pure lifting line simulation might fail due to numerical issues.</p>
-<p>The <code>angle_of_attack_correction</code> is an enum with the variants <code>None</code> and <code>GaussianSmoothing</code>. The default is <code>None</code>. The <code>GaussianSmoothing</code> variant is not yet implemented, so this field should be left at its default value for now.</p>
+<p>The <code>angle_of_attack_correction</code> is an enum that is reserved for corrections of the angles of attack. At the moment, the only variant is <code>None</code>, which is the default, so the field can be left out of the input.</p>
 <p>The <code>output_coordinate_system</code> is an enum that specifies how the forces and moments from the line force model should be calculated. The default is <code>Global</code>, which means all values are in a global coordinate system. That is, the coordinate system for the forces are not moved even if the wings are moved during a simulation. The other option is to set it to <code>Body</code>. In this case, the coordinate system of the forces will always follow the wings when they are moved.</p>
-<p>The <code>local_wing_angles</code>, <code>rotation</code>, and <code>translation</code> specify the initial values for the local rotation of the wing angles as well as the global rotation and translation of the whole line force model. The <code>rotation_type</code> specifies the order of the rotations, where the default is <code>XYZ</code>. See the <a href="/line_model/move_line_models.html">move line models chapter</a> for more.</p>
+<p>The <code>local_wing_angles</code>, <code>rotation</code>, and <code>translation</code> specify the initial values for the local rotation of the wing angles as well as the global rotation and translation of the whole line force model. The <code>rotation_type</code> specifies the order of the rotations around the fixed axes, where the default is <code>XYZ</code>, i.e., first around x, then y, and then z. The other options are <code>XZY</code>, <code>YXZ</code>, <code>YZX</code>, <code>ZXY</code> and <code>ZYX</code>. See the <a href="/line_model/move_line_models.html">move line models chapter</a> for more.</p>
 <p>The <code>force_calculation_settings</code> controls details in how the forces on each line element are calculated. See the <a href="#force-calculations">force calculations chapter</a> for more.</p>
 <h3 id="wing-builder"><a class="header" href="#wing-builder">Wing builder</a></h3>
 <p>A wing builder contains data to build line segments for a single wing. When a vector (or list) of wing builders is provided, the <code>LineForceModelBuilder</code> will automatically keep track of which line segment belongs to each wing. The fields in a <code>WingBuilder</code> structure are shown as Rust code below:</p>
@@ -698,7 +800,9 @@ pub struct PrescribedCirculation {
     pub rotation_type: RotationType,
 }
 <span class="boring">}</span></code></pre>
-<p>It specifies translation and rotation, both in terms of the current positions and in terms of the velocities at any given time. The position is important both for updating the wake shape and for determining local wind conditions on each line segment. When applying the motion variables, the rotation will be applied first, then the translation. That is, the rotation happens around a local coordinate system always. The order of the rotation can be set with the <code>rotation_type</code> field, but the default is rotation in x first, then y, and then z.</p>
+<p>It specifies translation and rotation, both in terms of the current positions and in terms of the velocities at any given time. The position is important both for updating the wake shape and for determining local wind conditions on each line segment. When applying the motion variables, the rotation will be applied first, then the translation. That is, the rotation happens around a local coordinate system always.</p>
+<p>The <code>rotation</code> contains the angles around the x, y and z axes, in that order. The <code>rotation_type</code> sets the order in which the three rotations are applied, as rotations around the <em>fixed</em> axes: <code>XYZ</code> (default), <code>XZY</code>, <code>YXZ</code>, <code>YZX</code>, <code>ZXY</code> or <code>ZYX</code>. For instance, <code>XYZ</code> first rotates around the x-axis, then around the fixed y-axis, and finally around the fixed z-axis, i.e., R = Rz Ry Rx. This is the same as the yaw, pitch and roll convention that is common for ships: first yaw around the z-axis, then pitch around the new y-axis, and finally roll around the new x-axis. The rotation type is set in the <code>LineForceModelBuilder</code>.</p>
+<p>The <code>velocity_angular</code> is the angular velocity <em>vector</em> of the body, in the global coordinate system. This is not the same as the time derivative of the rotation angles, except when the body only rotates around a single axis. For instance, for a ship with a heading of 90 degrees that rolls, the roll motion is a rotation around the x-axis of the ship, which points along the global y-axis. The angular velocity then points along the global y-axis, while the time derivative of the angles is only non-zero for the angle around the x-axis.</p>
 <p>The motion velocities, <code>velocity_linear</code> and <code>velocity_angular</code>, are important for the calculation of forces. The forces on each line segment are primarily dependent on the local velocity, local angle of attack, and the internal state of the sectional models. As such, when a motion is applied to the line force model, it is necessary to calculate the <em>felt velocity</em> and <em>felt acceleration</em> of each line segment, so that this can further be used as input to the force calculation functions. This can be calculated from the global rotation and translation velocity vectors using methods in the <code>RigidBodyMotion</code> structure. As will be further highlighted <a href="#force-calculations">later</a>, the forces are estimated from a <code>SectionalForcesInput</code> structure, which has fields as shown in the code block below. The velocity and acceleration values calculated in the <code>SectionalForcesInput</code> structure are dependent on the motion of the sails.</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
@@ -715,7 +819,7 @@ pub struct PrescribedCirculation {
 <span class="boring">}</span></code></pre>
 <p>Each element in the vectors in the <code>SectionalForcesInput</code> corresponds to a line element in the <code>LineForceModel</code>. Both the velocity and the acceleration are a combination of freestream conditions, induced velocities, and motion velocities.</p>
 <p>The <code>section_models_internal_state</code> is the internal state given to the section model on each line element, which is converted from the internal state set on the wing (see the <a href="#control-variables">control variables</a> below). For some section models, the conversion depends on the local velocity, which means that the motion can also affect the section internal states. For instance, the spin ratio of a rotor sail with a constant rotational speed changes when the felt velocity changes, and the suction coefficient of a suction sail with a constant fan power varies with the local flow conditions. The <code>amount_of_stall</code> is the amount of stall used for the lift and drag on each line element, between 0 (no stall) and 1 (full stall), as explained in the <a href="#foil-model">foil model chapter</a>. For wings with a <a href="#dynamic-stall">dynamic stall model</a>, this is the dynamic amount of stall. The value is zero for section models that do not build on the foil model, such as the rotating cylinder.</p>
-<p>The motion velocities can either be automatically calculated based on finite difference and the time history of the motion or set manually if the variables are available from some other sources (e.g., a rigid body solver of a ship).</p>
+<p>The motion velocities can either be automatically calculated based on finite difference and the time history of the motion or set manually if the variables are available from some other sources (e.g., a rigid body solver of a ship). The finite difference for the angular velocity, in <code>set_translation_and_rotation_with_finite_difference_for_the_velocity</code>, is computed from the change in the rotation matrix during the time step, rather than from the change in the angles. That is, it finds the single rotation around an axis that takes the body from the old to the new rotation, and divides the rotation angle by the time step. This gives the correct angular velocity vector for all rotation types, also when the angles jump between -π and π. When the velocities are set manually, the angular velocity must be the angular velocity vector in the global coordinate system. An angular velocity in body fixed axes, such as (p, q, r) from a ship simulator, can be converted with <code>RigidBodyMotion::vector_from_body_fixed_to_global_coordinate_system</code>.</p>
 <h2 id="control-variables"><a class="header" href="#control-variables">Control variables</a></h2>
 <p>Two types of control variables exist for the sails in a <code>LineForceModel</code>.</p>
 <p>The first is the <code>local_wing_angles</code>, which defines the rotation of the sails around its local axis. The local axis is defined as the axis of the first span line. If the sail is defined to be oriented in the z-direction as the span direction, a local wing angle value will then rotate all chord vectors around the z-axis.</p>
@@ -2329,22 +2433,23 @@ while current_time &lt; end_time:
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="complete-sail-model"><a class="header" href="#complete-sail-model">Complete sail model</a></h1>
-<p>A lifting line <a href="#simulation-overview"><code>Simulation</code></a> needs the freestream velocity at every relevant point, and the sail settings, such as the local wing angles and the internal states, must be set from the outside. The <code>CompleteSailModel</code> combines a lifting line simulation with a <a href="#wind-environment">wind environment</a> and a <a href="#control-system">control system</a>, so that the sails can be simulated as a <em>complete unit</em>. The input is then a wind condition and a ship velocity, and the output is the forces and the input power for each sail, with the sails operated as the control system dictates.</p>
-<p>The typical use case is to predict the performance of a sail system in many different conditions, for instance in power prediction or voyage simulation tools. The model is available in Rust, in <a href="#python-interface">pystormbird</a>, and through the <a href="#c-interface">C interface</a>.</p>
+<p>A lifting line <a href="#simulation-overview"><code>Simulation</code></a> needs the freestream velocity at every relevant point, and the sail settings, such as the local wing angles and the internal states, must be set from the outside. The <code>CompleteSailModel</code> combines a lifting line simulation with a <a href="#wind-environment">wind environment</a> and an optional <a href="#control-system">control system</a>, so that the sails can be simulated as a <em>complete unit</em>. The input is then a wind condition and a ship velocity, and the output is the forces and the input power for each sail, with the sails operated as the control system dictates.</p>
+<p>The typical use case is to predict the performance of a sail system in many different conditions, for instance in power prediction or voyage simulation tools. The model is available in Rust, in <a href="#python-interface">pystormbird</a>, and through the <a href="#c-interface">C interface</a>. It is also the model that is used in the <a href="#functional-mockup-unit">FMU</a>, for time-domain simulations, as explained <a href="#use-in-the-fmu">below</a>.</p>
 <h2 id="input"><a class="header" href="#input">Input</a></h2>
 <p>The model is created from a <code>CompleteSailModelBuilder</code>:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>pub struct CompleteSailModelBuilder {
-    lifting_line_simulation: SimulationBuilder,
-    wind_environment: WindEnvironment,
-    controller: ControllerBuilder,
-    settings: CompleteSailModelSettings, // Optional
+    pub lifting_line_simulation: SimulationBuilder,
+    pub wind_environment: WindEnvironment,          // Optional, default wind environment if not given
+    pub controller: Option&lt;ControllerBuilder&gt;,      // Optional
+    pub settings: CompleteSailModelSettings,        // Optional
 }
 
 pub struct CompleteSailModelSettings {
     pub max_controller_iterations: usize,               // Default: 10
     pub allowed_angle_error: Float,                     // Default: 0.1 degrees, in radians
+    pub allowed_relative_internal_state_error: Float,   // Default: 0.001
     pub nr_loadings_to_test_during_optimization: usize, // Default: 10
     pub retractable: bool,                              // Default: false
     pub thrust_direction: SpatialVector,                // Default: (-1, 0, 0)
@@ -2352,8 +2457,8 @@ pub struct CompleteSailModelSettings {
 <span class="boring">}</span></code></pre>
 <ul>
 <li><code>lifting_line_simulation</code>: the <a href="#simulation-overview">simulation builder</a> for the sails. Quasi-steady settings are the natural choice for steady state conditions.</li>
-<li><code>wind_environment</code>: the <a href="#wind-environment">wind environment</a>, which defines how a wind condition is turned into a freestream velocity at each point, including optional inflow corrections.</li>
-<li><code>controller</code>: the <a href="#control-system">controller builder</a>, with one set of set points for each sail.</li>
+<li><code>wind_environment</code>: the <a href="#wind-environment">wind environment</a>, which defines how a wind condition is turned into a freestream velocity at each point, including optional inflow corrections. The default wind environment is used if it is not given.</li>
+<li><code>controller</code>: the optional <a href="#control-system">controller builder</a>, with one set of set points for each sail. Without a controller, the sails are operated with the local wing angles and internal states that are set directly on the model, with <code>set_local_wing_angles</code> and <code>set_internal_state</code>, and the controller loading has no effect.</li>
 <li><code>settings</code>: settings that are specific to the complete sail model, explained in the sections below.</li>
 </ul>
 <p>The ship velocity is given as a scalar. The velocity due to the ship motion is the ship velocity times the <code>zero_direction_vector</code> in the wind environment, which is added to the true wind to give the apparent wind. In other words, the ship is assumed to sail in the opposite direction of the <code>zero_direction_vector</code>, and a wind direction of zero is a head wind. With the default values, the ship sails in the negative x-direction, which is why the default <code>thrust_direction</code> is <code>(-1, 0, 0)</code>. The <a href="#coordinate-system">coordinate system</a> section below shows how to use other directions.</p>
@@ -2378,13 +2483,20 @@ pub struct CompleteSailModelSettings {
 <p><code>simulate_steady_state_condition</code> simulates the sails with a given controller <em>loading</em>. The loading scales all set points in the controller. A loading of 1.0 gives the set points as specified, while 0.0 gives sails in a neutral position. Values outside this range are clamped. The simulation runs in two steps:</p>
 <ol>
 <li>The controller is first applied based on the wind condition alone, which neglects the velocities induced by the sails.</li>
-<li>The model then alternates between running the lifting line simulation and updating the controller based on the result, until the change in the local wing angles is smaller than <code>allowed_angle_error</code> or until <code>max_controller_iterations</code> is reached. This makes it possible to reach the set points also when they depend on the induced velocities, e.g., when the controller uses the effective angle of attack.</li>
+<li>The model then alternates between running the lifting line simulation and updating the controller based on the result, until the controller output is close to the settings used in the last simulation, or until <code>max_controller_iterations</code> is reached. The local wing angles must change less than <code>allowed_angle_error</code>, and the internal states less than <code>allowed_relative_internal_state_error</code> relative to their magnitude. The returned result is from the last simulation, so it is consistent with the final sail settings. This makes it possible to reach the set points also when they depend on the induced velocities, e.g., when the controller uses the effective angle of attack, or when the internal state of a rotor sail is given as a spin ratio, which depends on the local velocity.</li>
 </ol>
+<p>The steady state simulations are independent of earlier calls, and of settings that are only meaningful in the time domain:</p>
+<ul>
+<li>The controller output is computed directly from the set points. The input filters, the rate limits, the number of time steps between updates and the start time of the controller are not used, and the internal state of the controller, i.e., the time step counter and the input filters, is not changed. These settings only affect the <a href="#other-methods">time-domain methods</a>.</li>
+<li>Only the steady part of the wind condition is used, so any gusts are neglected.</li>
+<li>The dynamic stall models, if any, are reset before each iteration, so that they give the static values.</li>
+</ul>
+<p>Without a controller, the sail settings are not changed, so <code>simulate_steady_state_condition</code> runs a single simulation with the current local wing angles and internal states.</p>
 <p><code>simulate_optimal_steady_state_condition</code> runs <code>simulate_steady_state_condition</code> for <code>nr_loadings_to_test_during_optimization</code> loadings, evenly distributed from 0.0 to <code>max_loading</code>, and returns the result with the highest <em>effective power</em>:</p>
 <p>\[
 P_{effective} = \mathbf{F} \cdot \mathbf{e}_{thrust} \, V_{ship} - P_{input}
 \]</p>
-<p>where \( \mathbf{F} \) is the sum of the forces on all sails, \( \mathbf{e}_{thrust} \) is the <code>thrust_direction</code>, and \( P_{input} \) is the sum of the <a href="#input-power">input power</a> for all sails. This is mainly useful for sails that need power, such as rotor sails and suction sails. For these sails, the maximum thrust does not necessarily give the best net result. It can also be used to reduce the loading in conditions where the full set points give a drag rather than thrust. If <code>retractable</code> is <code>true</code>, and the best effective power is still negative, the sails are assumed to be retracted, and the forces, moments and input power in the returned result are set to zero.</p>
+<p>where \( \mathbf{F} \) is the sum of the forces on all sails, \( \mathbf{e}_{thrust} \) is the <code>thrust_direction</code>, and \( P_{input} \) is the sum of the <a href="#input-power">input power</a> for all sails. This is mainly useful for sails that need power, such as rotor sails and suction sails. For these sails, the maximum thrust does not necessarily give the best net result. It can also be used to reduce the loading in conditions where the full set points give a drag rather than thrust. If <code>retractable</code> is <code>true</code>, and the best effective power is still negative, the sails are assumed to be retracted, and the forces, moments and input power in the returned result are set to zero. Without a controller, the loading has no effect, so only a single simulation is run, while the check for retractable sails is still applied.</p>
 <h3 id="simple-output"><a class="header" href="#simple-output">Simple output</a></h3>
 <p>The methods above return a full <a href="#force-calculations"><code>SimulationResult</code></a>, which contains sectional values, the input to the force calculations, and more. Usually only the total values for each sail are needed. Both methods therefore also have a <code>_simple_output</code> variant, which takes the same arguments but returns a list with one <code>SingleSailResult</code> for each sail:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
@@ -2537,11 +2649,24 @@ for wind_direction_deg in range(0, 181, 30):
 <p>The model also has methods for more direct control of the simulation:</p>
 <ul>
 <li><code>do_step</code> and <code>do_multiple_steps</code>: run the lifting line simulation for a given wind condition and ship velocity, with the current sail settings. The controller is <strong>not</strong> applied. <code>do_multiple_steps</code> re-initializes the wake and runs from time zero to <code>end_time</code>, and is mainly useful with dynamic simulation settings, for instance with <a href="#wind-environment">gusts</a> in the wind condition.</li>
-<li><code>apply_controller_based_on_wind_condition</code>, <code>apply_controller_based_on_freestream</code> and <code>apply_controller_based_on_simulation_result</code>: update the sail settings with the controller, based on different types of input.</li>
+<li><code>apply_controller_based_on_wind_condition</code>, <code>apply_controller_based_on_freestream</code> and <code>apply_controller_based_on_simulation_result</code>: update the sail settings with the controller, based on different types of input. They do nothing if there is no controller.</li>
 <li><code>set_local_wing_angles</code> and <code>set_internal_state</code>: set the sail settings manually. Any later controller update overwrites them. In Python, there are also <code>set_internal_state_linear</code> and <code>set_internal_state_piecewise_constant</code> for internal states that vary along the span.</li>
 <li><code>freestream_velocity</code>: the apparent wind at all the points where the simulation needs it, including the ship velocity and any inflow corrections.</li>
-<li><code>local_wing_angles</code>, <code>internal_state</code>, <code>get_number_of_sails</code> and <code>get_wind_environment</code> (Python): query the current state of the model.</li>
+<li><code>do_step_with_ship_velocity_vector</code>, <code>freestream_velocity_with_ship_velocity_vector</code>, <code>simulate_steady_state_condition_with_ship_velocity_vector</code> and <code>simulate_optimal_steady_state_condition_with_ship_velocity_vector</code>: the same as the methods without <code>_with_ship_velocity_vector</code>, but with the velocity of the ship given as a vector, rather than as a scalar along the negative <code>zero_direction_vector</code>. This is useful when the ship velocity comes from an external motion simulation, for instance in the FMU. <code>ship_velocity_vector</code> returns the vector that corresponds to a scalar ship velocity. In the optimal version, the delivered power is the thrust times the component of the ship velocity along the <code>thrust_direction</code>.</li>
+<li>The inflow corrections, if any, are looked up with an apparent wind direction that includes both the ship velocity and the linear velocity of the rigid body motion of the sails. This makes the corrections the same whether the velocity of the ship is given as a ship velocity, or as motion of the sails, e.g., with a translation that changes in time.</li>
+<li><code>flow_measurements_from_simulation_result</code> (Rust): the angle of attack, velocity and apparent wind direction measured on each sail, as used by the controller. The measurements use the spanwise measurement of the controller if there is one, and the default spanwise measurement otherwise, so they are also available without a controller. <code>update_controller</code> updates the controller with given measurements.</li>
+<li><code>local_wing_angles</code>, <code>internal_state</code>, <code>get_number_of_sails</code> and <code>get_wind_environment</code> (Python): query the current state of the model. <code>has_controller</code> returns true if the model has a controller.</li>
 </ul>
+<h2 id="use-in-the-fmu"><a class="header" href="#use-in-the-fmu">Use in the FMU</a></h2>
+<p>The <a href="#functional-mockup-unit">FMU</a> uses the complete sail model, which is set up from the JSON representation of the <code>CompleteSailModelBuilder</code>, given under the key <code>sail_model</code> in the parameters file of the FMU. The FMU has two modes.</p>
+<p>By default, the FMU runs a time-domain simulation, with either quasi-steady or dynamic simulation settings. In each time step, the FMU:</p>
+<ol>
+<li>Sets the translation and rotation of the sails from the inputs, and computes the velocity of the motion with finite differences. Without a controller, the local wing angles and internal states are also set from the inputs. With a controller, the inputs are only used in the first time step.</li>
+<li>Creates a wind condition from the wind velocity and direction inputs, and computes the freestream velocity with <code>freestream_velocity_with_ship_velocity_vector</code>. The ship velocity vector is the linear motion velocity input if <code>use_motion_velocity_linear_as_freestream</code> is set in the FMU parameters, and zero otherwise, in which case the velocity of the ship is included through the motion of the sails.</li>
+<li>Runs a single time step of the lifting line simulation.</li>
+<li>Measures the flow on each sail with <code>flow_measurements_from_simulation_result</code>, which is given as output, and updates the controller, if any, with the same measurements. The updated sail settings are used in the next time step.</li>
+</ol>
+<p>In the steady state mode of the FMU, each time step is instead an independent steady state simulation with <code>simulate_steady_state_condition_with_ship_velocity_vector</code>, or <code>simulate_optimal_steady_state_condition_with_ship_velocity_vector</code> if the loading should be optimized. The sails are placed at the input translation and rotation without any motion velocity, and the ship velocity vector is the linear motion velocity input. The lifting line simulation must then use quasi-steady settings.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="actuator-line"><a class="header" href="#actuator-line">Actuator line</a></h1>
 <p>An actuator line model shares a lot of the same principles as a lifting line model; the wings are divided into line segments, and the forces on each line segment are dependent on the local velocity and the output from the sectional models. However, unlike a lifting line simulation, there is no potential theory wake. The velocity at each control point is instead estimated directly from the velocity field in a CFD solver. The point of this is that other structures in the CFD domain will influence the felt velocity at each control point. For the sake of sail simulations, this allows for modeling the interaction effects between the deck and superstructure and the sails.</p>

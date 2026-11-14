@@ -38,7 +38,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ce7dd6fd.js";
+            window.path_to_searchindex_js = "../searchindex-b5ce3890.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-089a1913.js"></script>
@@ -203,9 +203,9 @@
 <span class="boring">}</span></code></pre>
 <p>The only required input is the vector containing <code>WingBuilder</code> structures and the <code>nr_sections</code> <sup class="footnote-reference" id="fr-nr_sections_note-1"><a href="#footnote-nr_sections_note">1</a></sup>. The nr sections should be tested for each project, and will affect both the accuracy and the computational speed. Typical values range between 10-50. The <code>density</code> is set to the <a href="https://en.wikipedia.org/wiki/Density_of_air">standard air density for 15 degrees Celsius</a> by default (which = 1.225 kg / m^3).</p>
 <p>The <code>circulation_correction</code> is an enum, where the default variant is <code>None</code>, and therefore not used by default. There will be more on the circulation corrections option <a href="./circulation_strength.html">later</a>. This is only used in special circumstances, for instance when a pure lifting line simulation might fail due to numerical issues.</p>
-<p>The <code>angle_of_attack_correction</code> is an enum with the variants <code>None</code> and <code>GaussianSmoothing</code>. The default is <code>None</code>. The <code>GaussianSmoothing</code> variant is not yet implemented, so this field should be left at its default value for now.</p>
+<p>The <code>angle_of_attack_correction</code> is an enum that is reserved for corrections of the angles of attack. At the moment, the only variant is <code>None</code>, which is the default, so the field can be left out of the input.</p>
 <p>The <code>output_coordinate_system</code> is an enum that specifies how the forces and moments from the line force model should be calculated. The default is <code>Global</code>, which means all values are in a global coordinate system. That is, the coordinate system for the forces are not moved even if the wings are moved during a simulation. The other option is to set it to <code>Body</code>. In this case, the coordinate system of the forces will always follow the wings when they are moved.</p>
-<p>The <code>local_wing_angles</code>, <code>rotation</code>, and <code>translation</code> specify the initial values for the local rotation of the wing angles as well as the global rotation and translation of the whole line force model. The <code>rotation_type</code> specifies the order of the rotations, where the default is <code>XYZ</code>. See the <a href="/line_model/move_line_models.html">move line models chapter</a> for more.</p>
+<p>The <code>local_wing_angles</code>, <code>rotation</code>, and <code>translation</code> specify the initial values for the local rotation of the wing angles as well as the global rotation and translation of the whole line force model. The <code>rotation_type</code> specifies the order of the rotations around the fixed axes, where the default is <code>XYZ</code>, i.e., first around x, then y, and then z. The other options are <code>XZY</code>, <code>YXZ</code>, <code>YZX</code>, <code>ZXY</code> and <code>ZYX</code>. See the <a href="/line_model/move_line_models.html">move line models chapter</a> for more.</p>
 <p>The <code>force_calculation_settings</code> controls details in how the forces on each line element are calculated. See the <a href="./force_calculations.html">force calculations chapter</a> for more.</p>
 <h3 id="wing-builder"><a class="header" href="#wing-builder">Wing builder</a></h3>
 <p>A wing builder contains data to build line segments for a single wing. When a vector (or list) of wing builders is provided, the <code>LineForceModelBuilder</code> will automatically keep track of which line segment belongs to each wing. The fields in a <code>WingBuilder</code> structure are shown as Rust code below:</p>
