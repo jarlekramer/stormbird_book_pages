@@ -28,7 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="../custom-8261d0b5.css">
+        <link rel="stylesheet" href="../custom-dfdd1220.css">
 
         <!-- MathJax -->
         <script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
@@ -38,7 +38,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b5ce3890.js";
+            window.path_to_searchindex_js = "../searchindex-e97f7be5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-089a1913.js"></script>
@@ -220,7 +220,7 @@ pub struct ProjectionSettings {
 <ul>
 <li><code>realign_sectional_forces</code>: If true, the direction of the forces on each line segment is recalculated before the projection step, so that the lift is normal to the current velocity at the control point, and the drag is parallel to it. The magnitude of the forces is not changed. It is set to true as default.</li>
 <li><code>realign_to_local_velocity_at_each_cell</code>: If true, the direction of the lift and drag forces is recalculated for each CFD cell, based on the local velocity in the cell, rather than the velocity at the control point. It is set to false as default.</li>
-<li><code>weight_limit</code>: This variable sets a lower limit for the weight of each CFD cell in the force projection step. Cells with a weight lower than this limit will not receive any force contribution from the line segment. This is mainly used in the CFD interface to determine which cells need to be looped over or not during the force projection step. The default value is 0.001.</li>
+<li><code>weight_limit</code>: This variable sets a lower limit for the weight of each CFD cell in the force projection step, relative to the largest weight of the line segment, which is at the control point. Cells with a relative weight lower than this limit will not receive any force contribution from the line segment. This is mainly used in the CFD interface to determine which cells need to be looped over or not during the force projection step. The default value is 0.001. As the limit is relative, it does not depend on the size of the wings.</li>
 <li><code>project_sectional_drag</code>: If true, the sectional drag force on each line segment is also projected back to the CFD grid, in addition to the circulatory force. It is set to false as default, which is also the recommended setting.</li>
 </ul>
 

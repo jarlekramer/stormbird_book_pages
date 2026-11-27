@@ -28,7 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="../custom-8261d0b5.css">
+        <link rel="stylesheet" href="../custom-dfdd1220.css">
 
         <!-- MathJax -->
         <script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
@@ -38,7 +38,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b5ce3890.js";
+            window.path_to_searchindex_js = "../searchindex-e97f7be5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-089a1913.js"></script>
@@ -282,7 +282,6 @@ f_{core} = \frac{d^2}{\sqrt{d^4 + r_c^4}}
     pub ratio_of_wake_affected_by_induced_velocities: f64,    // Default: 0.0
     pub far_field_ratio: f64,                                 // Default: 5.0
     pub shape_damping_factor: f64,                            // Default: 0.0
-    pub neglect_self_induced_velocities: bool,                // Default: false
     pub steady_state_strength_update: bool,                   // Default: false
     pub initial_relative_wake_length: f64,                    // Default: 50.0
 }
@@ -304,7 +303,7 @@ f_{core} = \frac{d^2}{\sqrt{d^4 + r_c^4}}
 </ul>
 <h4 id="shape-of-the-wake"><a class="header" href="#shape-of-the-wake">Shape of the wake</a></h4>
 <ul>
-<li><code>ratio_of_wake_affected_by_induced_velocities</code>: The fraction of the wake, counted from the wings, where the induced velocities are included in the velocity used to move the wake points. The rest of the wake points only move with the freestream velocity. A value of 0.0 gives a wake that only follows the freestream, while 1.0 gives a fully deformable wake where all points are affected by the induced velocities. Calculating the induced velocities at the wake points is often the most expensive part of a dynamic simulation, as there are many wake points. The default is therefore 0.0. Including the induced velocities is mostly important when the lift coefficient is very high, such as for rotor sails, or when the wake from one sail passes close to another sail. The induced velocities on the wake points are only included after the first two time steps.</li>
+<li><code>ratio_of_wake_affected_by_induced_velocities</code>: The fraction of the wake, counted from the wings, where the induced velocities are included in the velocity used to move the wake points. The rest of the wake points only move with the freestream velocity. A value of 0.0 gives a wake that only follows the freestream, while 1.0 gives a fully deformable wake where all points are affected by the induced velocities. Calculating the induced velocities at the wake points is often the most expensive part of a dynamic simulation, as there are many wake points. The default is therefore 0.0. Including the induced velocities is mostly important when the lift coefficient is very high, such as for rotor sails, or when the wake from one sail passes close to another sail. The induced velocities on the wake points are first computed at the end of the fourth time step, so they move the wake points from the fifth time step. They are only computed at the points where they are used: the fraction is counted over the rows of points that are moved with the stored velocity, and with the <code>ActualVelocity</code> option for the <code>first_wake_points_direction</code>, the induced velocities are always included at the wings and the first free row of points, which that option uses.</li>
 <li><code>shape_damping_factor</code>: Damping of the motion of the wake points. The new position of a point is a weighted average of the old position and the position from the time integration: \( \mathbf{p} = d \, \mathbf{p}_{old} + (1 - d) \, \mathbf{p}_{new} \), where \( d \) is the damping factor. A value of 0.0 means no damping, while a value of 1.0 means that the wake points are fixed in space. Damping can be used to stabilize a deformable wake, as it limits how quickly the wake shape reacts to changes in the induced velocities.</li>
 </ul>
 <h4 id="viscous-core"><a class="header" href="#viscous-core">Viscous core</a></h4>
@@ -332,10 +331,10 @@ r_c(i) = r_{c, first} (1 - s_i) + r_{c, last} \, s_i, \quad s_i = \sin \left( \f
 <h4 id="computational-settings"><a class="header" href="#computational-settings">Computational settings</a></h4>
 <ul>
 <li><code>symmetry_condition</code>: Symmetry plane, as explained <a href="#symmetry-condition">above</a>.</li>
-<li><code>far_field_ratio</code>: Determines when the induced velocity from a panel is calculated with a simplified far field model. If the distance from the center of the panel to the point is larger than the ratio times the largest side length of the panel, the panel is treated as a point doublet, which is faster to compute than the four vortex lines. The far field model does not include the viscous core. The default value is 5.0.</li>
-<li><code>neglect_self_induced_velocities</code>: If true, the induced velocities on a wing from its own wake are neglected, so that only the velocities induced by other wings are included. This is useful if the effect of the self-induced velocities is accounted for in another way, for instance with CFD data, and the only reason for running the lifting line simulation is to calculate the wing-to-wing interaction. <strong>Warning</strong>: this should probably always be used in combination with a <a href="../line_model/circulation_strength.html">prescribed circulation shape</a> in the line force model, to maintain a realistic circulation distribution.</li>
+<li><code>far_field_ratio</code>: Determines when the induced velocity from a panel is calculated with a simplified far field model. If the distance from the center of the panel to the point is larger than the ratio times the largest side length of the panel, or the viscous core length if that is larger, the panel is treated as a point doublet, which is faster to compute than the four vortex lines. The far field model does not include the viscous core, which is why the far field also starts outside the core. The default value is 5.0.</li>
 <li><code>steady_state_strength_update</code>: If true, all panels in a streamwise row get the same strength as the first panel, rather than having the strength shifted downstream one panel per time step. The whole row is then treated as unknown by the solver, in the same way as a horseshoe vortex in the quasi-steady wake. This gives a steady state solution for the current wake shape, without having to wait for the strength to be convected down the wake. It is useful for steady cases where the dynamic wake is used for its other features, such as a deformed wake shape or a viscous core that grows along the wake, but should not be used for cases where the dynamic variations in the wake strength are of interest.</li>
 </ul>
+<p>The option to neglect the self-induced velocities was earlier part of the dynamic wake settings. It is now part of the <a href="solver.html#induced-velocities-and-velocity-corrections">solver settings</a>, so that it works for both quasi-steady and dynamic wakes.</p>
 <h2 id="wake-export-and-induced-velocities"><a class="header" href="#wake-export-and-induced-velocities">Wake export and induced velocities</a></h2>
 <p>After a time step, the wake can be used for post-processing, both for the quasi-steady and the dynamic wake. The wake always represents the state at the last completed time step. A quasi-steady wake is empty before the first time step.</p>
 <h3 id="induced-velocities-at-arbitrary-points"><a class="header" href="#induced-velocities-at-arbitrary-points">Induced velocities at arbitrary points</a></h3>

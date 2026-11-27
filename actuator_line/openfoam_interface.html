@@ -28,7 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="../custom-8261d0b5.css">
+        <link rel="stylesheet" href="../custom-dfdd1220.css">
 
         <!-- MathJax -->
         <script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
@@ -38,7 +38,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b5ce3890.js";
+            window.path_to_searchindex_js = "../searchindex-e97f7be5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-089a1913.js"></script>
@@ -205,13 +205,15 @@ actuatorLine
     name actuatorLine;
 }
 </code></pre>
-<p>This activates the actuator line functionality. The <code>ActuatorLine</code> class will then look for a JSON input file in the <code>system</code> folder called <code>stormbird_actuator_line.json</code>. The content of this file is a JSON representation of the <code>ActuatorLineBuilder</code> structure. If the file does not exist, or contains invalid settings, the OpenFOAM simulation will crash. The error message from OpenFOAM is messy in general, but there should be instructions from the Rust side within the crash log, typically on the top, explaining what went wrong.</p>
+<p>This activates the actuator line functionality. The <code>ActuatorLine</code> class will then look for a JSON input file in the <code>system</code> folder called <code>stormbird_actuator_line.json</code>. A different file can be used by adding <code>stormbirdSetupPath "path/to/file.json";</code> to the <code>actuatorLine</code> entry. Relative paths are taken relative to the case directory, and environment variables such as <code>$FOAM_CASE</code> are expanded. The content of this file is a JSON representation of the <code>ActuatorLineBuilder</code> structure. If the file does not exist, or contains invalid settings, the OpenFOAM simulation will crash. The error message from OpenFOAM is messy in general, but there should be instructions from the Rust side within the crash log, typically on the top, explaining what went wrong.</p>
 <h2 id="results"><a class="header" href="#results">Results</a></h2>
-<p>Results from the simulation will be placed in the <code>postProcessing</code> folder in the case directory, like other post-processing data in OpenFOAM. There will be two types of result files:</p>
+<p>Results from the simulation will be placed in the <code>postProcessing</code> folder in the case directory, like other post-processing data in OpenFOAM. There will be two types of result files, and a third for some settings:</p>
 <ul>
 <li><strong>The first is a simple csv file with forces</strong> as a function of time. This file will be called <code>stormbird_forces.csv</code>. The forces are written for every time step. The point of this file is to have a simple representation of the most important values from a simulation</li>
 <li><strong>The second is a folder with full simulation result data</strong>. How often this data is written is controlled by the <code>write_iterations_full_result</code> parameter in the <a href="simulation_overview.html">ActuatorLineBuilder</a> structure. If this value is set to 100, the full results will be written every 100 time steps. The folder is called <code>stormbird_full_results</code> and will contain several JSON files with <a href="../line_model/force_calculations.html">SimulationResult</a> data. This data is useful for looking more detailed into the results, such as the circulation distribution and the angles of attack on each line segment.</li>
+<li><strong>The wake of the lifting line correction</strong>, if the <a href="corrections.html">correction</a> uses a wake with panels (<code>StraightPanels</code> or <code>Dynamic</code>). The wake is written to the folder <code>correctionWake</code> each time OpenFOAM writes the fields, as legacy VTK files called <code>correction_wake_&lt;time&gt;.vtk</code>. The file <code>correction_wake.vtk.series</code> lists the files with their times, so that they can be opened as one time series in ParaView. See the <a href="corrections.html#dynamic-wake">dynamic wake section</a> for the content.</li>
 </ul>
+<p>With the <code>Dynamic</code> wake in the lifting line correction, the velocity is also sampled at the points of the wake, once per time step. The points move, so the cells that contain them are searched for in every time step. Points outside the domain keep their previous velocity.</p>
 <hr>
 <ol class="footnote-definition">
 <li id="footnote-interface_note">

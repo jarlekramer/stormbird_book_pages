@@ -28,7 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="../custom-8261d0b5.css">
+        <link rel="stylesheet" href="../custom-dfdd1220.css">
 
         <!-- MathJax -->
         <script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
@@ -38,7 +38,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b5ce3890.js";
+            window.path_to_searchindex_js = "../searchindex-e97f7be5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-089a1913.js"></script>
@@ -284,7 +284,7 @@ parameters.to_json_file("parameters.json")
 </tbody>
 </table>
 </div>
-<p>Codes 10 and 11 indicate a bug in Stormbird or in the FMU, and should be reported.</p>
+<p>Codes 10 and 11 indicate a bug in Stormbird or in the FMU, and should be reported. The codes from 1 to 4 are the codes of the errors in Stormbird itself, and are also used by the <a href="./c_interface.html">C interface</a>, which uses the codes from 20 and up for its own errors.</p>
 <h2 id="what-can-the-fmu-version-do"><a class="header" href="#what-can-the-fmu-version-do">What can the FMU-version do?</a></h2>
 <p>The FMI-interface inherently comes with more limitations than a conventional API, such as the Python interface. For instance, there are limitations on what type of variables that can be passed to and from different FMUs, and there is a specific order to how functions are executed. Although there are many ways to work around these limitations, the FMU-version of Stormbird is, for simplicity’s sake, designed to only cover the most typical use cases for running dynamic lifting line simulations. That is, <strong>it is not intended to be a direct alternative to the Python interface</strong>, but rather a specialized way to use <em>some</em> of the functionality.</p>
 <p>To be more specific, there are essentially two primary use cases for the Stormbird FMU:</p>

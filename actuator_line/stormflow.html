@@ -28,7 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="../custom-8261d0b5.css">
+        <link rel="stylesheet" href="../custom-dfdd1220.css">
 
         <!-- MathJax -->
         <script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
@@ -38,7 +38,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b5ce3890.js";
+            window.path_to_searchindex_js = "../searchindex-e97f7be5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-089a1913.js"></script>
@@ -185,7 +185,7 @@
 <p>Stormflow solves the incompressible Navier-Stokes equations on a cartesian grid where all cells have the same size. The equations are discretized with fourth order finite differences, and solved with explicit time stepping and a pressure projection step. The pressure is solved with a geometric multigrid method.</p>
 <p>A uniform grid needs more cells than a mesh that is refined locally, so the solver is written with speed as a priority. Both the velocity solver and the pressure solver can run either on the CPU or on the GPU, and the choice is made separately for each. Running both on the GPU is the fastest. The actuator line model itself always runs on the CPU, but only the velocity and the forces in the cells close to the wings are transferred between the CPU and the GPU.</p>
 <h3 id="actuator-line"><a class="header" href="#actuator-line">Actuator line</a></h3>
-<p>The actuator line model is the same as described in the rest of this chapter: the velocity is sampled from the flow field, the forces are computed with the sectional models in Stormbird, and the forces are projected back to the grid as body forces.</p>
+<p>The actuator line model is the same as described in the rest of this chapter: the velocity is sampled from the flow field, the forces are computed with the sectional models in Stormbird, and the forces are projected back to the grid as body forces. With the <code>Dynamic</code> wake in the lifting line correction, the velocity is also interpolated linearly from the cell centers to the points of the wake, in each time step. Points outside the domain keep their previous velocity.</p>
 <h3 id="geometries"><a class="header" href="#geometries">Geometries</a></h3>
 <p>Other structures can be included as triangle meshes (<code>.obj</code> files), cuboids, spheres or disks. They are represented with an immersed boundary method on the cartesian grid, in a deliberately simplified way. The goal is not to predict the boundary layer on the structures, but to capture their overall effect on the flow to the sails.</p>
 <ul>
@@ -249,6 +249,7 @@ while time &lt; end_time:
     time += time_step
 </code></pre>
 <p>The result from <code>get_stormbird_simulation_result</code> is a <code>SimulationResult</code> from the latest time step, with the same content as for a lifting line simulation, such as the sectional forces and the integrated forces and moments on each wing. The flow fields can be exported as a VTK file, or returned as bytes with <code>fields_as_vtk</code>, for instance to be read directly with <a href="https://pyvista.org/">PyVista</a>.</p>
+<p>If the <a href="corrections.html">lifting line correction</a> uses a wake with panels (<code>StraightPanels</code> or <code>Dynamic</code>), the wake can be exported in the same way, with <code>export_correction_wake_as_vtk(file_path, binary)</code>, or returned as bytes with <code>correction_wake_as_vtk(binary)</code>. Nothing is exported automatically, so the methods must be called, e.g., at a regular interval during the simulation, to follow the shape of the wake. The export function returns <code>False</code>, without writing a file, if there is no wake to export. See the <a href="corrections.html#dynamic-wake">dynamic wake section</a> for the content.</p>
 <h3 id="selected-settings"><a class="header" href="#selected-settings">Selected settings</a></h3>
 <p>All solver settings have default values. Some settings that are useful to know about:</p>
 <ul>

@@ -28,7 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="../custom-8261d0b5.css">
+        <link rel="stylesheet" href="../custom-dfdd1220.css">
 
         <!-- MathJax -->
         <script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
@@ -38,7 +38,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b5ce3890.js";
+            window.path_to_searchindex_js = "../searchindex-e97f7be5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-089a1913.js"></script>
@@ -209,9 +209,15 @@
 <li>Based on the estimated circulation strength, the forces on each line segment are calculated, and the <strong>circulatory forces are projected back to the CFD grid</strong> using the methods and settings specified in the <a href="force_projection.html">force projection chapter</a>. The projected forces are computed from the same circulation as the forces on the wings, unless the tip loss correction is only applied to the projected forces.</li>
 <li>The <strong><a href="../line_model/force_calculations.html">result data</a></strong> for each time step will finally be written to disk, and the actuator line model is ready for the next time step.</li>
 </ol>
+<h2 id="sail-settings"><a class="header" href="#sail-settings">Sail settings</a></h2>
+<p>The local wing angles and the internal states of the wings can either be fixed during the simulation, or be set by a <a href="../utils/control_system.html">controller</a>:</p>
+<ul>
+<li><strong>Fixed settings:</strong> leave out the <code>controller</code>, and set the <code>local_wing_angles</code> and the <code>internal_states</code> in the <a href="../line_model/building_line_model.html">line force model builder</a>. The values are then used for the whole simulation. This is, for instance, useful when comparing with lifting line simulations or experiments at fixed angles of attack. The <code>internal_states</code> were added in version 0.13.1. Before that, the internal state could only be set by a controller in actuator line simulations, and was zero otherwise.</li>
+<li><strong>Controller:</strong> the controller sets both the local wing angles and the internal states each time it is updated, starting at the first time step. The values in the builder are then only used as starting values. Note that a controller without angle of attack set points sets the local wing angles to zero, so it can not be combined with fixed local wing angles.</li>
+</ul>
 <h2 id="dynamic-stall"><a class="header" href="#dynamic-stall">Dynamic stall</a></h2>
 <p>The <a href="../sectional_models/dynamic_stall.html">dynamic stall model</a> can be used in actuator line simulations in the same way as in dynamic lifting line simulations, by setting it on the wings in the line force model. The actuator line model can be called several times per time step, e.g., in each outer iteration of the CFD solver, and the state of the dynamic stall model is only updated when the time increases.</p>
-<p>Note that the damping of the circulation, set with the <code>damping_factor</code> in the <code>SolverSettings</code>, acts as an additional numerical time lag on the circulation of about <code>1 / damping_factor</code> time steps. For simulations of dynamic effects, the damping, as well as the rest of the setup, should be chosen so that this lag is small compared to the time scales of interest. A warning is given when the model has a dynamic stall model and the damping factor is below one.</p>
+<p>Note that the damping of the circulation, set with the <code>damping_factor</code> in the <code>SolverSettings</code>, acts as an additional numerical time lag on the circulation of about <code>1 / damping_factor</code> calls to the model. The damping is applied in every call, so with outer iterations in the CFD solver, the lag is about <code>1 / damping_factor</code> outer iterations, rather than time steps. For simulations of dynamic effects, the damping, as well as the rest of the setup, should be chosen so that this lag is small compared to the time scales of interest. A warning is given when the model has a dynamic stall model and the damping factor is below one.</p>
 
                     </main>
 

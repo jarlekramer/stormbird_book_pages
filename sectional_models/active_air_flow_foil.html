@@ -28,7 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="../custom-8261d0b5.css">
+        <link rel="stylesheet" href="../custom-dfdd1220.css">
 
         <!-- MathJax -->
         <script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
@@ -38,7 +38,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b5ce3890.js";
+            window.path_to_searchindex_js = "../searchindex-e97f7be5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-089a1913.js"></script>
@@ -289,7 +289,7 @@ Q = \phi A \sqrt{\frac{2 \Delta p}{\rho K}}
 <p>\[
 P = \frac{s \sum_i Q_i}{\eta}
 \]</p>
-<p>The default value of the fan efficiency is 1.0.</p>
+<p>The default value of the fan efficiency is 1.0. It must be larger than zero.</p>
 <h2 id="fan-model"><a class="header" href="#fan-model">Fan model</a></h2>
 <p>The <code>FanSpeedToInternalFlow</code> conversion replaces the constant fan efficiency with a model of the fans, based on fan curves. The fan curves give the pressure rise over a fan, \( \Delta p_{fan} \), and the input power to the fan, \( P_{fan} \), as a function of the volume flow and the rotational speed. The model is set up with the following structures:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
@@ -355,7 +355,7 @@ pub struct FanCurveData {
 <h2 id="solving-for-the-internal-suction"><a class="header" href="#solving-for-the-internal-suction">Solving for the internal suction</a></h2>
 <p>The internal suction is not known directly, and must be found from the internal state of the wing, for each compartment. For a given internal suction, the suction coefficient on each line element is found directly, as described <a href="#the-suction-coefficient-on-each-line-element">above</a>. The total volume flow through the compartment, and therefore the power, is a nonlinear function of the internal suction, which means that a solver is needed:</p>
 <ul>
-<li>For the <code>PowerToInternalFlow</code> conversion, the internal suction is the value where the power equals the power given as the internal state of the wing, found with the <a href="https://en.wikipedia.org/wiki/Secant_method">secant method</a>.</li>
+<li>For the <code>PowerToInternalFlow</code> conversion, the internal suction is the value where the power equals the power given as the internal state of the wing, found with <a href="https://en.wikipedia.org/wiki/Brent%27s_method">Brent’s method</a>, in a bracket from the internal suction where the flow starts, to an upper value that is increased until the power is exceeded.</li>
 <li>For the <code>FanSpeedToInternalFlow</code> conversion, the internal suction is given by the operating point of the fans, found with <a href="https://en.wikipedia.org/wiki/Brent%27s_method">Brent’s method</a>. Brent’s method always keeps the solution within a bracket, which is known in this case: the internal suction is always between the value where the flow into the sail starts and the maximum pressure rise of the fans.</li>
 </ul>
 <p>The settings for the solver can be set through the <code>solver_settings</code> field, but the default values should normally be sufficient:</p>

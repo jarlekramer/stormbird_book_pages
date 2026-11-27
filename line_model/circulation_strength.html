@@ -28,7 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="../custom-8261d0b5.css">
+        <link rel="stylesheet" href="../custom-dfdd1220.css">
 
         <!-- MathJax -->
         <script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
@@ -38,7 +38,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b5ce3890.js";
+            window.path_to_searchindex_js = "../searchindex-e97f7be5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-089a1913.js"></script>
@@ -288,8 +288,9 @@ pub struct PrescribedCirculation {
 <p>The option to <code>curve_fit_shape_parameters</code> is currently experimental. It will curve fit the shape parameters to the raw circulation distribution before applying the prescribed shape. However, it currently ends up with a relatively slow simulation, and the final results are not always better than just using default values for the shape parameters. It is set to false by default, and turning it on should be used with care and testing.</p>
 <p>The <code>PrescribedCirculationShape</code> parameters in the structure are used to force the circulation to always follow a mathematical shape that looks like the equation below, where \(s\) is the local non-dimensional span distance, varying from -0.5 to 0.5 along each wing:</p>
 <p>\[
-\Gamma(s) = \Gamma_0 (1.0 - (2 s)^{\text{inner_power}})^{\text{outer_power}}
+\Gamma(s) = \Gamma_0 \, U(s) \left(1.0 - |2 s|^{\text{inner_power}}\right)^{\text{outer_power}}
 \]</p>
+<p>where \(U(s)\) is the magnitude of the local velocity. The shape is therefore applied to the circulation divided by the velocity, which is proportional to the lift coefficient times the chord length, so that a velocity that varies along the span, e.g., in a boundary layer, is taken into account. \(\Gamma_0\) is set so that the mean value of \(\Gamma / U\) over each wing is the same as for the raw circulation.</p>
 <p>The default values are to set <code>inner_power</code> to 2.0 and <code>outer_power</code> to 0.5. This corresponds to an elliptic distribution.</p>
 
                     </main>

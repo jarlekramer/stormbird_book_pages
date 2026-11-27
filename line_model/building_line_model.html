@@ -28,7 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="../custom-8261d0b5.css">
+        <link rel="stylesheet" href="../custom-dfdd1220.css">
 
         <!-- MathJax -->
         <script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
@@ -38,7 +38,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b5ce3890.js";
+            window.path_to_searchindex_js = "../searchindex-e97f7be5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-089a1913.js"></script>
@@ -196,6 +196,7 @@
     pub output_coordinate_system: CoordinateSystem,
     pub rotation_type: RotationType,
     pub local_wing_angles: Vec&lt;f64&gt;,
+    pub internal_states: Vec&lt;f64&gt;,
     pub rotation: SpatialVector,
     pub translation: SpatialVector,
     pub force_calculation_settings: ForceCalculationSettings,
@@ -206,6 +207,7 @@
 <p>The <code>angle_of_attack_correction</code> is an enum that is reserved for corrections of the angles of attack. At the moment, the only variant is <code>None</code>, which is the default, so the field can be left out of the input.</p>
 <p>The <code>output_coordinate_system</code> is an enum that specifies how the forces and moments from the line force model should be calculated. The default is <code>Global</code>, which means all values are in a global coordinate system. That is, the coordinate system for the forces are not moved even if the wings are moved during a simulation. The other option is to set it to <code>Body</code>. In this case, the coordinate system of the forces will always follow the wings when they are moved.</p>
 <p>The <code>local_wing_angles</code>, <code>rotation</code>, and <code>translation</code> specify the initial values for the local rotation of the wing angles as well as the global rotation and translation of the whole line force model. The <code>rotation_type</code> specifies the order of the rotations around the fixed axes, where the default is <code>XYZ</code>, i.e., first around x, then y, and then z. The other options are <code>XZY</code>, <code>YXZ</code>, <code>YZX</code>, <code>ZXY</code> and <code>ZYX</code>. See the <a href="/line_model/move_line_models.html">move line models chapter</a> for more.</p>
+<p>The <code>internal_states</code> specify the initial internal state of each wing, as a constant value along the span. The meaning of the internal state depends on the section model, e.g., the flap angle for a multi-element foil, the revolutions per second for a rotor sail, or the wing internal state of a foil with active air flow, such as the suction coefficient or the fan power for a suction sail. The field is optional, and all wings start with an internal state of zero if it is left out. If it is given, there must be one value for each wing. The values are kept until they are changed, e.g., by a <a href="/utils/control_system.html">controller</a>.</p>
 <p>The <code>force_calculation_settings</code> controls details in how the forces on each line element are calculated. See the <a href="./force_calculations.html">force calculations chapter</a> for more.</p>
 <h3 id="wing-builder"><a class="header" href="#wing-builder">Wing builder</a></h3>
 <p>A wing builder contains data to build line segments for a single wing. When a vector (or list) of wing builders is provided, the <code>LineForceModelBuilder</code> will automatically keep track of which line segment belongs to each wing. The fields in a <code>WingBuilder</code> structure are shown as Rust code below:</p>

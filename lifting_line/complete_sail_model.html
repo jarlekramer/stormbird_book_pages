@@ -28,7 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="../custom-8261d0b5.css">
+        <link rel="stylesheet" href="../custom-dfdd1220.css">
 
         <!-- MathJax -->
         <script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
@@ -38,7 +38,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b5ce3890.js";
+            window.path_to_searchindex_js = "../searchindex-e97f7be5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-089a1913.js"></script>
@@ -195,7 +195,7 @@ pub struct CompleteSailModelSettings {
     pub max_controller_iterations: usize,               // Default: 10
     pub allowed_angle_error: Float,                     // Default: 0.1 degrees, in radians
     pub allowed_relative_internal_state_error: Float,   // Default: 0.001
-    pub nr_loadings_to_test_during_optimization: usize, // Default: 10
+    pub nr_loadings_to_test_during_optimization: usize, // Default: 10, at least 2
     pub retractable: bool,                              // Default: false
     pub thrust_direction: SpatialVector,                // Default: (-1, 0, 0)
 }
@@ -241,7 +241,7 @@ pub struct CompleteSailModelSettings {
 <p>\[
 P_{effective} = \mathbf{F} \cdot \mathbf{e}_{thrust} \, V_{ship} - P_{input}
 \]</p>
-<p>where \( \mathbf{F} \) is the sum of the forces on all sails, \( \mathbf{e}_{thrust} \) is the <code>thrust_direction</code>, and \( P_{input} \) is the sum of the <a href="../line_model/input_power.html">input power</a> for all sails. This is mainly useful for sails that need power, such as rotor sails and suction sails. For these sails, the maximum thrust does not necessarily give the best net result. It can also be used to reduce the loading in conditions where the full set points give a drag rather than thrust. If <code>retractable</code> is <code>true</code>, and the best effective power is still negative, the sails are assumed to be retracted, and the forces, moments and input power in the returned result are set to zero. Without a controller, the loading has no effect, so only a single simulation is run, while the check for retractable sails is still applied.</p>
+<p>where \( \mathbf{F} \) is the sum of the forces on all sails, \( \mathbf{e}_{thrust} \) is the <code>thrust_direction</code>, normalized to unit length, and \( P_{input} \) is the sum of the <a href="../line_model/input_power.html">input power</a> for all sails. This is mainly useful for sails that need power, such as rotor sails and suction sails. For these sails, the maximum thrust does not necessarily give the best net result. It can also be used to reduce the loading in conditions where the full set points give a drag rather than thrust. If <code>retractable</code> is <code>true</code>, and the best effective power is still negative, the sails are assumed to be retracted, and the forces, moments and input power in the returned result are set to zero. Without a controller, the loading has no effect, so only a single simulation is run, while the check for retractable sails is still applied.</p>
 <h3 id="simple-output"><a class="header" href="#simple-output">Simple output</a></h3>
 <p>The methods above return a full <a href="../line_model/force_calculations.html"><code>SimulationResult</code></a>, which contains sectional values, the input to the force calculations, and more. Usually only the total values for each sail are needed. Both methods therefore also have a <code>_simple_output</code> variant, which takes the same arguments but returns a list with one <code>SingleSailResult</code> for each sail:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
@@ -266,6 +266,7 @@ P_{effective} = \mathbf{F} \cdot \mathbf{e}_{thrust} \, V_{ship} - P_{input}
 <tr><td><code>GenericTwoElementWingSail</code></td><td>Wing sail with a flap. The internal state is the flap angle</td><td>Best guess</td></tr>
 <tr><td><code>RotorSailDeybach2024</code></td><td>Rotor sail</td><td>Lift fitted to Deybach (2024), <em>Aerodynamics of the Flettner rotor at high Reynolds number</em></td></tr>
 <tr><td><code>RotorSailOstman2023</code></td><td>Rotor sail</td><td>Lift fitted to Ostman (2023), <em>Calculation of Flettner rotor forces using lifting line and CFD methods</em></td></tr>
+<tr><td><code>RotorSailTillig2020</code></td><td>Rotor sail</td><td>Lift fitted to the empirical model in Tillig and Ringsberg (2020), <em>Design, operation and analysis of wind-assisted cargo ships</em>, which is based on CFD corrected to full-scale measurements, and gives considerably higher lift than the other rotor sail models</td></tr>
 <tr><td><code>SuctionSailCharrier1985</code></td><td>Suction sail. The internal state is the fan power</td><td>Tuned to the wind tunnel data for the original TurboSail in Charrier et al. (1985)</td></tr>
 </tbody>
 </table>
