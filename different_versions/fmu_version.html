@@ -28,7 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="../custom-dfdd1220.css">
+        <link rel="stylesheet" href="../custom-8261d0b5.css">
 
         <!-- MathJax -->
         <script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
@@ -38,7 +38,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-e97f7be5.js";
+            window.path_to_searchindex_js = "../searchindex-4fd9907c.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-089a1913.js"></script>
@@ -197,7 +197,7 @@ cargo fmu-from-struct --release
 <p>The sails are modeled with a <a href="../lifting_line/complete_sail_model.html">complete sail model</a>, which combines a dynamic lifting line simulation with a wind environment and an optional controller. The FMU has two parameters:</p>
 <ul>
 <li><code>parameters_path</code>: the path to a JSON file with the parameters for the model. If it is empty, the file <code>parameters.json</code> in the resources folder of the FMU is used.</li>
-<li><code>time_model_scale</code>: if larger than zero, the time and time step are scaled from model scale to full scale with the square root of this value. This is a deliberate workaround for hybrid experiments. All FMUs in a system share the same real time, so it is not possible to give a scaled time to a single FMU. <strong>Only the time is scaled</strong>. All other inputs, such as the translation, the motion velocities and the wind velocity, are used as they are, and the forces and moments are given as they are. The normal way to use the FMU in hybrid experiments is to do all other scaling between model scale and full scale outside the FMU, e.g., in dedicated logic between the experiment and the simulation. Note that the velocities that are computed from the translation and rotation with finite differences use the scaled time step, so the translation must be given in full scale.</li>
+<li><code>time_model_scale</code>: if larger than zero, the time and time step are scaled from model scale to full scale with the square root of this value. This is a deliberate workaround for hybrid experiments. All FMUs in a system share the same real time, so it is not possible to give a scaled time to a single FMU. <strong>Only the time is scaled</strong>. All other inputs, such as the translation, the motion velocities and the wind velocity, are used as they are, and the forces and moments are given as they are. The normal way to use the FMU in hybrid experiments is to do all other scaling between model scale and full scale outside the FMU, e.g., in dedicated logic between the experiment and the simulation. Note that the velocities that are computed from the translation and rotation with finite differences use the scaled time between the steps, so the translation must be given in full scale.</li>
 </ul>
 <p>The parameters file contains the complete sail model, under the key <code>sail_model</code>, together with a few settings that are specific to the FMU:</p>
 <pre><code class="language-json">{
@@ -236,11 +236,24 @@ parameters.to_json_file("parameters.json")
 <li><code>use_motion_velocity</code>: whether the motion velocity inputs should override the velocities that are computed from the translation and rotation inputs with finite differences.</li>
 <li><code>motion_velocity_in_body_fixed_frame</code>: whether the motion velocity inputs, both linear and angular, are given in the body-fixed coordinate system, e.g., (u, v, w) and (p, q, r) from a ship simulator, rather than the global one.</li>
 <li><code>use_motion_velocity_linear_as_freestream</code>: whether the linear motion velocity should be included in the apparent wind, rather than as motion of the sails. This should only be used if the translation input is always zero.</li>
-<li><code>input_moving_average_window_size</code>: if larger than zero, the motion inputs are filtered with a moving average over this number of time steps.</li>
+<li><code>input_moving_average_window_size</code>: if larger than zero, the motion inputs are filtered with a moving average over this number of time steps. The filters keep their own history, so the inputs themselves are not changed, and the rotation angles are made continuous before they are averaged, so that, e.g., headings of 179 and -179 degrees give an average close to 180 degrees, rather than zero.</li>
 <li><code>number_of_iterations_before_building_model</code>: if larger than zero, the sails are not simulated before this number of time steps are completed. This is useful if the inputs are not properly set in the first time steps.</li>
 <li><code>steady_state</code>: whether each time step should be an independent steady state simulation, rather than a step in a time-domain simulation. See below.</li>
 <li><code>steady_state_optimize_loading</code>: whether the steady state simulations should search for the controller loading that gives the highest effective power. Only allowed together with <code>steady_state</code>.</li>
 </ul>
+<h3 id="multiple-sail-models"><a class="header" href="#multiple-sail-models">Multiple sail models</a></h3>
+<p>The <code>sail_model</code> can also be a list of complete sail models, which makes it possible to test several sail configurations with the same FMU, without restarting it. The other settings in the parameters file are shared by all the models:</p>
+<pre><code class="language-json">{
+    "sail_model": [
+        { "lifting_line_simulation": { ... } },
+        { "lifting_line_simulation": { ... }, "controller": { ... } }
+    ],
+    "angles_in_degrees": true
+}
+</code></pre>
+<p>In Python, the list is given directly to <code>LiftingLineFmuParameters</code>, e.g., <code>sail_model = [builder_1, builder_2]</code>.</p>
+<p>The active model is selected with the integer input <code>sail_model_index</code>, starting at zero. The default is zero, so the first model is used if the input is not connected. The index of the simulated model is given as the output <code>active_sail_model_index</code>. All the models are built and checked when the FMU is set up, so errors in any of them are reported at the start of the simulation.</p>
+<p>When the index changes, the FMU switches to the new model in the next time step. The switch behaves as if the FMU was restarted with the new model: the wake, the dynamic stall models and the controller start from scratch, the time of the model starts at zero, the local wing angle and internal state inputs are used as initial values, and the outputs for all sails are set to zero. Switching back to an earlier model also gives a fresh copy. The motion of the sails is kept, so that the velocities from finite differences are continuous, as long as both models use the same <code>rotation_type</code>. With dynamic settings, the wake must develop again, so the forces have a transient after a switch. An index that does not refer to one of the models gives error code 16.</p>
 <h3 id="time-domain-and-steady-state-mode"><a class="header" href="#time-domain-and-steady-state-mode">Time-domain and steady state mode</a></h3>
 <p>By default, the FMU runs a time-domain simulation, where each call to <code>do_step</code> is a time step in the lifting line simulation, with the time and time step from the importer. This works with both quasi-steady and dynamic settings for the lifting line simulation. That is, the sails can be modeled with a quasi-steady wake in a time-domain simulation, e.g., to save computational time, while the time, gusts and the controller still behave as in the time domain. The controller, if any, is updated once per time step, using all its settings, such as input filters and rate limits, so it may need several time steps to reach the set points.</p>
 <p>With <code>steady_state</code> set to true, each call to <code>do_step</code> is instead an independent steady state simulation, using the <a href="../lifting_line/complete_sail_model.html#steady-state-simulations">steady state methods</a> of the complete sail model. This is intended for cases where the ship is modeled in steady conditions, e.g., when a ship simulator searches for the steady speed of the ship. In this mode:</p>
@@ -256,10 +269,11 @@ parameters.to_json_file("parameters.json")
 <p>The inputs to the FMU are, in short:</p>
 <ul>
 <li>The wind velocity, <code>wind_velocity</code>, and the direction the wind is coming from, <code>wind_direction_coming_from</code>, which are used to create the wind condition in each time step. The variation of the wind velocity with height follows a power model, where the wind velocity is the velocity at the default reference height of 10 meters.</li>
-<li>The translation and rotation of the sails, and, optionally, the velocity of the motion. The rotation inputs are the angles around the x, y and z axes, applied in the order given by the <code>rotation_type</code> of the line force model (see <a href="../line_model/move_line_models.html">moving line models</a>). The velocities are computed from the change in translation and rotation with finite differences, where the angular velocity is computed from the change in the rotation matrix. It is therefore the angular velocity vector, which is correct also when several angles are different from zero, e.g., for a roll motion with a heading. In the first time step, there is no previous position, so the velocities are zero. The motion is tracked in every time step, also while waiting for <code>number_of_iterations_before_building_model</code>. The angular motion velocity inputs, if used, must also be the angular velocity vector, and not the time derivative of the rotation angles.</li>
+<li>The translation and rotation of the sails, and, optionally, the velocity of the motion. The rotation inputs are the angles around the x, y and z axes, applied in the order given by the <code>rotation_type</code> of the line force model (see <a href="../line_model/move_line_models.html">moving line models</a>). The velocities are computed from the change in translation and rotation with finite differences, where the angular velocity is computed from the change in the rotation matrix. It is therefore the angular velocity vector, which is correct also when several angles are different from zero, e.g., for a roll motion with a heading. In the first time step, there is no previous position, so the velocities are zero. The motion is tracked in every time step, also while waiting for <code>number_of_iterations_before_building_model</code>. The finite differences use the time since the previous call to <code>do_step</code>, rather than the communication step size of the current call, and the same time is used as the time step of the lifting line simulation, so variable communication step sizes are supported. The exception is the flow acceleration, which still assumes a constant time step, so added mass forces, if turned on (not the default), are not correct with variable step sizes. This will be fixed in a later version. The angular motion velocity inputs, if used, must also be the angular velocity vector, and not the time derivative of the rotation angles.</li>
+<li>The index of the active sail model, <code>sail_model_index</code>, if the parameters file contains <a href="#multiple-sail-models">multiple sail models</a>.</li>
 <li>The local wing angles and the internal states of each sail. Without a controller, these are used in every time step. With a controller, they are only used as initial values, and the sails are controlled by the controller after the first time step. The <code>controller_loading</code> input sets the loading of the controller.</li>
 </ul>
-<p>The outputs are the total forces and moments, the forces and moments on each sail, the power consumed by the sails, in total, <code>input_power</code>, and for each sail, <code>input_power_sail_1</code> to <code>input_power_sail_10</code>, the angle of attack, velocity and apparent wind direction measured on each sail, and an error code (see below). The consumed power is computed with the <a href="../line_model/input_power.html">input power model</a> of each wing, e.g., for the motors of rotor sails or the fans of suction sails, and is zero for sails that do not need power. The FMU supports up to 10 sails, which is the number of inputs and outputs for each sail.</p>
+<p>The outputs are the total forces and moments, the forces and moments on each sail, the power consumed by the sails, in total, <code>input_power</code>, and for each sail, <code>input_power_sail_1</code> to <code>input_power_sail_10</code>, the angle of attack, velocity and apparent wind direction measured on each sail, the index of the active sail model, and an error code (see below). The consumed power is computed with the <a href="../line_model/input_power.html">input power model</a> of each wing, e.g., for the motors of rotor sails or the fans of suction sails, and is zero for sails that do not need power. The FMU supports up to 10 sails, which is the number of inputs and outputs for each sail.</p>
 <p>The sails are simulated in each time step where the velocity they feel, i.e., the wind minus the motion of the sails, is not zero. A moving ship in calm wind therefore gives forces.</p>
 <h2 id="error-handling"><a class="header" href="#error-handling">Error handling</a></h2>
 <p>A typical use case for the FMU is that it is set up with small errors in the input. Some of the software that runs FMUs does not handle failing FMUs well, so the Stormbird FMU is designed to not crash, or return an error status, due to errors in the input or in the simulation. Instead, errors are reported with the <code>error_code</code> output, which is zero when everything is OK. The error message is printed to the standard error output.</p>
@@ -281,6 +295,7 @@ parameters.to_json_file("parameters.json")
 <tr><td>13</td><td>The sail model has more than 10 sails</td></tr>
 <tr><td>14</td><td>A time step was simulated before the model was set up</td></tr>
 <tr><td>15</td><td>The input gave a freestream velocity that is not finite, e.g., a NaN input</td></tr>
+<tr><td>16</td><td>The <code>sail_model_index</code> input does not refer to one of the sail models</td></tr>
 </tbody>
 </table>
 </div>

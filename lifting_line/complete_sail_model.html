@@ -28,7 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="../custom-dfdd1220.css">
+        <link rel="stylesheet" href="../custom-8261d0b5.css">
 
         <!-- MathJax -->
         <script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
@@ -38,7 +38,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-e97f7be5.js";
+            window.path_to_searchindex_js = "../searchindex-4fd9907c.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-089a1913.js"></script>
@@ -404,7 +404,7 @@ for wind_direction_deg in range(0, 181, 30):
 <li><code>local_wing_angles</code>, <code>internal_state</code>, <code>get_number_of_sails</code> and <code>get_wind_environment</code> (Python): query the current state of the model. <code>has_controller</code> returns true if the model has a controller.</li>
 </ul>
 <h2 id="use-in-the-fmu"><a class="header" href="#use-in-the-fmu">Use in the FMU</a></h2>
-<p>The <a href="../different_versions/fmu_version.html">FMU</a> uses the complete sail model, which is set up from the JSON representation of the <code>CompleteSailModelBuilder</code>, given under the key <code>sail_model</code> in the parameters file of the FMU. The FMU has two modes.</p>
+<p>The <a href="../different_versions/fmu_version.html">FMU</a> uses the complete sail model, which is set up from the JSON representation of the <code>CompleteSailModelBuilder</code>, given under the key <code>sail_model</code> in the parameters file of the FMU. The key can also hold a list of models, where the active model is selected with an input to the FMU. The FMU has two modes.</p>
 <p>By default, the FMU runs a time-domain simulation, with either quasi-steady or dynamic simulation settings. In each time step, the FMU:</p>
 <ol>
 <li>Sets the translation and rotation of the sails from the inputs, and computes the velocity of the motion with finite differences. Without a controller, the local wing angles and internal states are also set from the inputs. With a controller, the inputs are only used in the first time step.</li>
